@@ -80,7 +80,6 @@ beforeAll(async () => {
     allowlist.resetAllowlist();
 
     cluster = await Cluster.launch({
-        puppeteerOptions: { args: ['--no-sandbox', '--disable-setuid-sandbox'] },
         concurrency: Cluster.CONCURRENCY_CONTEXT,
         maxConcurrency: 1,
         timeout: 30000,

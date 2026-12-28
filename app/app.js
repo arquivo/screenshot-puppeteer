@@ -23,9 +23,10 @@ let isReady = false;
 
 // Initialize cluster
 (async () => {
+  // Chromium runs with its sandbox, which needs user namespaces. In Docker that
+  // takes the chromium-seccomp.json profile (see docker-compose.yml); without it
+  // the launch fails with "No usable sandbox!".
   cluster = await Cluster.launch({
-    // FIXME we should be able to run this in a container with sandbox mode
-    puppeteerOptions: { args: ['--no-sandbox', '--disable-setuid-sandbox'] },
     concurrency: Cluster.CONCURRENCY_CONTEXT,
     maxConcurrency: maxConcurrency,
     timeout: timeout * 2
