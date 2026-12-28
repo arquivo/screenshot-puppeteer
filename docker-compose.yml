@@ -2,7 +2,6 @@ services:
   webrender:
     build: .
     container_name: puppeteer-webrender
-    # Chromium runs with --no-sandbox, so the container is its only isolation.
     # The image runs as the unprivileged node user (see Dockerfile).
     read_only: true
     # Chromium keeps its profile in /tmp and its caches and crash reports in $HOME.
@@ -12,7 +11,12 @@ services:
       - /tmp
       - /home/node:uid=1000,gid=1000,mode=0700
     cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    # Chromium's sandbox needs user namespaces, which Docker's default seccomp
+    # profile blocks. chromium-seccomp.json is that default profile plus what the
+    # sandbox needs; without it Chromium refuses to start.
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./chromium-seccomp.json
     # npm, as PID 1, does not reap the processes a crashed Chromium leaves behind,
     # and those zombies count against pids_limit.
     init: true

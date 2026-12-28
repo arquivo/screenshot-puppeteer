@@ -69,8 +69,6 @@ describe("Test screenshot rendering", () => {
         });
 
         cluster = await Cluster.launch({
-            // FIXME we should be able to run this in a container with sandbox mode
-            puppeteerOptions: { args: ['--no-sandbox', '--disable-setuid-sandbox'] },
             concurrency: Cluster.CONCURRENCY_CONTEXT,
             maxConcurrency: 1,
         });

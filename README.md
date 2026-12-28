@@ -88,6 +88,35 @@ logged as `Blocked request to ...` or `Blocked navigation to ...`, which is the
 place to look if a screenshot comes out incomplete.
 
 
+## Browser sandbox
+
+Chromium runs with its own sandbox: each renderer runs in its own user, PID and
+network namespaces, under a seccomp-bpf filter. Chromium creates those
+namespaces itself, and Docker's default seccomp profile blocks that, so the
+container must run with `chromium-seccomp.json`:
+
+```bash
+docker run --security-opt seccomp=./chromium-seccomp.json ...
+```
+
+`docker-compose.yml` already does this, and any other deployment needs the same
+option. Without it Chromium refuses to start with `No usable sandbox!`. Do not
+work around that with `--no-sandbox` or `seccomp=unconfined`.
+
+`chromium-seccomp.json` is Docker's default profile (`moby/profiles/seccomp`
+v0.3.0, as vendored by Docker 29.10) with four rules appended at the end:
+`clone` (two rules: one for most architectures, one for the argument order on
+s390) and `unshare` may create user, PID and network namespaces, and `chroot` is
+allowed. Mount, cgroup, UTS and IPC namespaces stay blocked. To move to a newer
+Docker default, take its `default.json` and append the same rules again.
+Docker's default AppArmor profile is fine as it is. Do not set
+`apparmor=unconfined`: on hosts that restrict unprivileged user namespaces
+through AppArmor (Ubuntu 23.10 and later), that is what blocks the sandbox.
+
+To check the sandbox in a running container, open `chrome://sandbox` from
+puppeteer. It should end with `You are adequately sandboxed.`
+
+
 ## Test
 
 The default suite is hermetic: it serves its own pywb-like replay fixture from
@@ -102,6 +131,9 @@ PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium npm run test
 puppeteer does not download a Chromium of its own (its install script is
 denied in `package.json`, and the download does not complete under Node 26), so
 point `PUPPETEER_EXECUTABLE_PATH` at a locally installed Chromium or Chrome.
+Its sandbox has to work on the host. Google Chrome ships a setuid
+`chrome-sandbox` helper, so it works on any host. A Chromium that relies on user
+namespaces does not work on hosts that restrict them (Ubuntu 23.10 and later).
 
 Or, run a single command that build and run tests inside docker container:
 
